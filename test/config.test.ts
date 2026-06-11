@@ -24,8 +24,14 @@ describe('loadConfig', () => {
       openaiApiKey: 'sk-test',
       openaiModel: 'gpt-5-mini',
       llmTimeoutMs: 20_000,
+      maxTranscriptChars: 50_000,
       useFakeLlm: false,
     });
+  });
+
+  it('allows overriding the transcript ceiling, but not below the floor', () => {
+    expect(loadConfig({ USE_FAKE_LLM: 'true', MAX_TRANSCRIPT_CHARS: '1000' }).maxTranscriptChars).toBe(1000);
+    expect(() => loadConfig({ USE_FAKE_LLM: 'true', MAX_TRANSCRIPT_CHARS: '5' })).toThrow();
   });
 
   it('rejects values other than true/false for USE_FAKE_LLM', () => {

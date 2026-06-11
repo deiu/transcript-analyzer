@@ -1,11 +1,18 @@
 // src/config.ts
 import { z } from 'zod';
+import { DEFAULT_MAX_TRANSCRIPT_CHARS, MIN_TRANSCRIPT_CHARS } from './schemas.js';
 
 const Env = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_MODEL: z.string().default('gpt-5-mini'),
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(20_000),
+  // The ceiling must stay above the validation floor or every request would fail.
+  MAX_TRANSCRIPT_CHARS: z.coerce
+    .number()
+    .int()
+    .min(MIN_TRANSCRIPT_CHARS)
+    .default(DEFAULT_MAX_TRANSCRIPT_CHARS),
   USE_FAKE_LLM: z.enum(['true', 'false']).default('false'),
 });
 
@@ -14,6 +21,7 @@ export interface Config {
   openaiApiKey: string | undefined;
   openaiModel: string;
   llmTimeoutMs: number;
+  maxTranscriptChars: number;
   useFakeLlm: boolean;
 }
 
@@ -34,6 +42,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     openaiApiKey,
     openaiModel: parsed.OPENAI_MODEL,
     llmTimeoutMs: parsed.LLM_TIMEOUT_MS,
+    maxTranscriptChars: parsed.MAX_TRANSCRIPT_CHARS,
     useFakeLlm,
   };
 }

@@ -1,6 +1,13 @@
 // test/schemas.test.ts
 import { describe, expect, it } from 'vitest';
-import { AnalysisResult, AnalyzeRequest, MAX_TRANSCRIPT_CHARS, MIN_TRANSCRIPT_CHARS } from '../src/schemas.js';
+import {
+  AnalysisResult,
+  DEFAULT_MAX_TRANSCRIPT_CHARS,
+  MIN_TRANSCRIPT_CHARS,
+  makeAnalyzeRequest,
+} from '../src/schemas.js';
+
+const AnalyzeRequest = makeAnalyzeRequest(DEFAULT_MAX_TRANSCRIPT_CHARS);
 
 describe('AnalyzeRequest', () => {
   it('accepts a valid transcript', () => {
@@ -23,8 +30,14 @@ describe('AnalyzeRequest', () => {
   });
 
   it('rejects a transcript over the size limit', () => {
-    const transcript = 'a'.repeat(MAX_TRANSCRIPT_CHARS + 1);
+    const transcript = 'a'.repeat(DEFAULT_MAX_TRANSCRIPT_CHARS + 1);
     expect(AnalyzeRequest.safeParse({ transcript }).success).toBe(false);
+  });
+
+  it('respects a custom maximum length', () => {
+    const small = makeAnalyzeRequest(100);
+    expect(small.safeParse({ transcript: 'a'.repeat(100) }).success).toBe(true);
+    expect(small.safeParse({ transcript: 'a'.repeat(101) }).success).toBe(false);
   });
 
   it('rejects a transcript shorter than the minimum length', () => {

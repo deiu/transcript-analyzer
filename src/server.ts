@@ -4,15 +4,17 @@ import type { ErrorRequestHandler, Express } from 'express';
 import type { Logger } from 'pino';
 import type { Analyzer } from './analyzer/types.js';
 import { PayloadTooLargeError, ValidationError, toSafeBody } from './errors.js';
-import { AnalyzeRequest } from './schemas.js';
+import { makeAnalyzeRequest } from './schemas.js';
 
 export interface AppDeps {
   analyzer: Analyzer;
   llmTimeoutMs: number;
+  maxTranscriptChars: number;
   logger: Logger;
 }
 
-export function createApp({ analyzer, llmTimeoutMs, logger }: AppDeps): Express {
+export function createApp({ analyzer, llmTimeoutMs, maxTranscriptChars, logger }: AppDeps): Express {
+  const analyzeRequest = makeAnalyzeRequest(maxTranscriptChars);
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
@@ -21,7 +23,7 @@ export function createApp({ analyzer, llmTimeoutMs, logger }: AppDeps): Express 
   });
 
   app.post('/analyze', async (req, res, next) => {
-    const parsed = AnalyzeRequest.safeParse(req.body);
+    const parsed = analyzeRequest.safeParse(req.body);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
       next(new ValidationError(`transcript: ${issue?.message ?? 'invalid request'}`));

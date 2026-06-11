@@ -8,8 +8,8 @@ import { createApp } from '../src/server.js';
 
 const logger = pino({ level: 'silent' });
 
-function appWith(analyzer = new FakeAnalyzer(), llmTimeoutMs = 1000) {
-  return createApp({ analyzer, llmTimeoutMs, logger });
+function appWith(analyzer = new FakeAnalyzer(), llmTimeoutMs = 1000, maxTranscriptChars = 50_000) {
+  return createApp({ analyzer, llmTimeoutMs, maxTranscriptChars, logger });
 }
 
 describe('POST /analyze', () => {
@@ -33,10 +33,10 @@ describe('POST /analyze', () => {
     expect(res.status).toBe(400);
   });
 
-  it('returns 400 when transcript exceeds the max length', async () => {
-    const res = await request(appWith())
+  it('returns 400 when transcript exceeds the configured max length', async () => {
+    const res = await request(appWith(new FakeAnalyzer(), 1000, 100))
       .post('/analyze')
-      .send({ transcript: 'a'.repeat(50_001) });
+      .send({ transcript: 'a'.repeat(101) });
     expect(res.status).toBe(400);
   });
 

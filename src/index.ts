@@ -26,7 +26,12 @@ if (config.useFakeLlm) {
   logger.warn('USE_FAKE_LLM=true: serving deterministic fake analyses');
 }
 
-const app = createApp({ analyzer, llmTimeoutMs: config.llmTimeoutMs, logger });
+const app = createApp({
+  analyzer,
+  llmTimeoutMs: config.llmTimeoutMs,
+  maxTranscriptChars: config.maxTranscriptChars,
+  logger,
+});
 const server = app.listen(config.port, () => {
   logger.info({ port: config.port }, 'transcript-analyzer listening');
 });
