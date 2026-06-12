@@ -6,7 +6,7 @@ Mini HTTP service. `POST /analyze` takes a meeting transcript and returns strict
 
 ```bash
 npm install
-npm test                        # offline, no API key needed (typecheck + 36 tests)
+npm test                        # offline, no API key needed (typecheck + tests)
 USE_FAKE_LLM=true npm run dev   # listens on :3000 with the offline fake analyzer (testing mode)
 ```
 
@@ -18,9 +18,17 @@ curl -s localhost:3000/analyze \
   -d '{"transcript": "Alice: we ship Friday. Bob: the data migration is still untested, that worries me. Alice: ok, you own a dry run by Wednesday."}'
 ```
 
+Or with Docker:
+
+```bash
+docker build -t transcript-analyzer .
+docker run --rm -p 3000:3000 -e OPENAI_API_KEY=sk-... transcript-analyzer
+# without a key: -e USE_FAKE_LLM=true, or pass a file: --env-file .env
+```
+
 ## Technical choices
 
-- **Express 5 + Zod + TypeScript.** Latency is dominated by the LLM call, so framework performance is irrelevant; Express is a good option for readability.
+- **TypeScript service using Express + Zod.** Latency is dominated by the LLM call, so framework performance is irrelevant. Express is a good option for readability.
 - **`Analyzer` interface with a fake implementation.** The whole test suite runs offline and deterministically, and failure paths (invalid model output, timeout, provider error) are actually testable.
 - **Model output is untrusted.** Validated against a strict, bounded Zod schema: one retry, then 502. Raw model output never appears in error responses.
 - **Token economy/costs.** A `max_completion_tokens` cap (4096) bounds cost. Truncated responses fail fast with 502 instead of being retried, since an identical retry would hit the same cap. This is just an arbitrary number, the real value should be set after testing with real life transcripts.
@@ -32,7 +40,7 @@ curl -s localhost:3000/analyze \
 
 - No auth, no rate limiting, no metrics (out of scope).
 - Simple structure: `actions` and `risks` are plain strings (no owner, due date, severity).
-- Output quality is not evaluated. The next step would be a small golden-set eval with an LLM judge.
+- LLM output quality is not evaluated. The next step would be a small golden-set eval with an LLM judge and A/B testing.
 - No input classification for now, which means we can't exclude non-pertinent usage (won't catch messages like "give me a recipe for apple pie").
 - Non-JSON content types surface as 400 (schema validation fails on the unparsed body) rather than 415 (unsupported media type).
 
