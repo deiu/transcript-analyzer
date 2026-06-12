@@ -46,3 +46,7 @@ Implementation ran task by task with strict TDD: each task was executed by a fre
 
 The validation loop caught real bugs early on, including a tsconfig gap that left tests un-type-checked and a type-level flaw in the planned OpenAI client interface. Every fix above was driven by reading diffs and running the service, not by trusting agent reports. The two production-judgment calls (fail-fast, cost capping) came from the me, the mechanical bugs from the review loop.
 
+## License
+
+MIT, see [LICENSE](LICENSE).
+
